@@ -4,7 +4,7 @@ import { VLocaleProvider } from '@/components/VLocaleProvider'
 
 // Utilities
 import { page, render, screen, showcase, userEvent, waitIdle } from '@test'
-import { ref } from 'vue'
+import { defineComponent, ref } from 'vue'
 
 const stories = {
   RTL: (
@@ -198,6 +198,63 @@ describe('VPagination', () => {
     await userEvent.keyboard('{ArrowRight}{ArrowRight}')
 
     expect(screen.getAllByCSS('.v-pagination__item').at(2)).toHaveClass('v-pagination__item--is-active')
+  })
+
+  it('should keep focus on the active page when the list is truncated', async () => {
+    const model = ref(1)
+    render(() => (
+      <VPagination length="10" totalVisible="5" v-model={ model.value } />
+    ))
+
+    await userEvent.click(screen.getByText('1'))
+
+    for (let expected = 2; expected <= 10; expected++) {
+      await userEvent.keyboard('{ArrowRight}')
+      expect(model.value).toBe(expected)
+      expect(document.activeElement).toHaveAttribute('aria-current', 'true')
+    }
+
+    for (let expected = 9; expected >= 1; expected--) {
+      await userEvent.keyboard('{ArrowLeft}')
+      expect(model.value).toBe(expected)
+      expect(document.activeElement).toHaveAttribute('aria-current', 'true')
+    }
+  })
+
+  it('should focus native buttons rendered through the item slot', async () => {
+    const model = ref(3)
+    render(() => (
+      <VPagination length="10" totalVisible="1" v-model={ model.value }>
+        {{ item: ({ page, props }: any) => <button { ...props }>{ page }</button> }}
+      </VPagination>
+    ))
+
+    await userEvent.click(screen.getByText('3'))
+    await userEvent.keyboard('{ArrowRight}')
+
+    expect(model.value).toBe(4)
+    expect(document.activeElement).toHaveTextContent('4')
+    expect(document.activeElement).toHaveAttribute('aria-current', 'true')
+  })
+
+  it('should not throw when the item slot renders nothing for the active page', async () => {
+    const model = ref(3)
+    const Item = defineComponent({
+      props: { page: String },
+      setup: props => () => props.page === '4' ? null : <button>{ props.page }</button>,
+    })
+    render(() => (
+      <VPagination length="10" totalVisible="1" v-model={ model.value }>
+        {{ item: ({ page, props }: any) => <Item { ...props } page={ page } /> }}
+      </VPagination>
+    ))
+
+    await userEvent.click(screen.getByText('3'))
+    await userEvent.keyboard('{ArrowRight}')
+    await waitIdle()
+
+    expect(model.value).toBe(4)
+    expect(screen.queryByText('4')).toBeNull()
   })
 
   it('should render offset pages when using start prop', () => {
