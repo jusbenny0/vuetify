@@ -159,4 +159,44 @@ describe('VMonthPicker', () => {
     await userEvent.click(screen.getByCSS('.v-month-picker__controls').querySelectorAll('.v-btn')[2])
     await expect.poll(enabled).toEqual(['0'])
   })
+
+  it.each([
+    { state: 'editable', expected: '2024-06' },
+    { state: 'readonly', expected: '2024-05' },
+    { state: 'disabled', expected: '2024-05' },
+  ])('should respect $state state when selecting with keyboard', async ({ state, expected }) => {
+    const lock = await commands.getLock()
+
+    try {
+      const model = ref('2024-05')
+
+      render(() => (
+        <VMonthPicker
+          v-model={ model.value }
+          readonly={ state === 'readonly' }
+          disabled={ state === 'disabled' }
+        />
+      ))
+
+      screen.getByCSS('.v-month-picker__months-content').focus()
+      await userEvent.keyboard('{ArrowRight}{Enter}')
+      expect(model.value).toBe(expected)
+    } finally {
+      await commands.releaseLock(lock)
+    }
+  })
+
+  it('should not change year with keyboard when disabled', async () => {
+    const lock = await commands.getLock()
+
+    try {
+      render(() => <VMonthPicker modelValue="2024-12" disabled />)
+
+      screen.getByCSS('.v-month-picker__months-content').focus()
+      await userEvent.keyboard('{ArrowRight}')
+      expect(screen.getByRole('button', { name: 'Select year' })).toHaveTextContent('2024')
+    } finally {
+      await commands.releaseLock(lock)
+    }
+  })
 })
