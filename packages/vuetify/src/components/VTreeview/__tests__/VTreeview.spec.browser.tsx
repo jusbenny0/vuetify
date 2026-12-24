@@ -480,6 +480,36 @@ describe.each([
         expect(opened.value).toMatchObject([{ id: 1, name: 'Root' }])
       })
 
+      it('matches opened groups by item-value when item-props override value', async () => {
+        const items = [{
+          id: 1,
+          name: 'Root',
+          value: 2,
+          children: [{
+            id: 2,
+            name: 'Branch',
+            value: 7,
+            children: [{ id: 3, name: 'Leaf', value: 1 }],
+          }],
+        }]
+
+        render(() => (
+          <VTreeview
+            items={ items }
+            itemTitle="name"
+            itemValue="id"
+            itemProps
+            itemsRegistration={ itemsRegistration }
+            returnObject
+          />
+        ))
+
+        await userEvent.click(screen.getByText('Root').parentElement!.previousElementSibling!)
+        await expect.element(screen.getByText('Branch')).toBeVisible()
+        await userEvent.click(screen.getByText('Branch').parentElement!.previousElementSibling!)
+        await expect.element(screen.getByText('Leaf')).toBeVisible()
+      })
+
       it('open and collapse should both work', async () => {
         render(() => (
           <VTreeview

@@ -34,9 +34,10 @@ export function useOpened (
     for (const item of queue) {
       if (!item.children) continue
       for (const child of item.children) queue.push(child)
-      if (isNullOrUndefined(item.value)) continue
 
-      const key = toRaw(item.value)
+      const key = toRaw(getPropertyFromItem(item.raw, props.itemValue))
+      if (isNullOrUndefined(key)) continue
+
       // Only a unique item value can identify a recreated group.
       groups.set(key, groups.has(key) ? undefined : toRaw(item.raw))
     }
