@@ -128,8 +128,12 @@ export const VFileUpload = genericComponent<VFileUploadSlots>()({
       selectAccepted(files)
     }
 
+    function onInputClick (e: MouseEvent) {
+      if (form.isReadonly.value) e.preventDefault()
+    }
+
     function onFileSelection (e: Event) {
-      if (!e.target || (e as any).repack) return // prevent loop
+      if (!isInteractive.value || !e.target || (e as any).repack) return // prevent loop
       const target = e.target as HTMLInputElement
       const selectedFiles = [...target.files ?? []]
       if (!selectedFiles.length) return
@@ -214,11 +218,12 @@ export const VFileUpload = genericComponent<VFileUploadSlots>()({
                   id={ id.value }
                   type="file"
                   accept={ inputAccept }
-                  disabled={ props.disabled ?? undefined }
+                  disabled={ form.isDisabled.value }
                   multiple={ props.multiple }
                   name={ props.name }
                   aria-describedby={ messagesId.value }
                   style={ slots.default ? 'display: none;' : undefined }
+                  onClick={ onInputClick }
                   onChange={ onFileSelection }
                   { ...inputAttrs }
                 />
