@@ -3,11 +3,12 @@ import { useProxiedModel } from '@/composables/proxiedModel'
 
 // Utilities
 import { computed, toRaw, toValue, watch } from 'vue'
+import { getPropertyFromItem, isNullOrUndefined, isObject } from '@/util'
 
 // Types
 import type { MaybeRefOrGetter, Ref } from 'vue'
 import type { ListItem } from '@/composables/list-items'
-import type { EventProp } from '@/util'
+import type { EventProp, SelectItemKey, ValueComparator } from '@/util'
 
 type GetPath = (id: unknown) => unknown[]
 
@@ -16,6 +17,8 @@ interface OpenProps {
   'onUpdate:opened': EventProp | undefined
   openAll: boolean
   returnObject: boolean
+  itemValue: SelectItemKey
+  valueComparator: ValueComparator | undefined
   search: string | undefined
 }
 
@@ -25,11 +28,35 @@ export function useOpened (
   filteredItems: Ref<ListItem[]>,
   getPath: MaybeRefOrGetter<GetPath | undefined>,
 ) {
+  const groupsByValue = computed(() => {
+    const groups = new Map<unknown, unknown>()
+    const queue = [...items.value]
+    for (const item of queue) {
+      if (!item.children) continue
+      for (const child of item.children) queue.push(child)
+      if (isNullOrUndefined(item.value)) continue
+
+      const key = toRaw(item.value)
+      // Only a unique item value can identify a recreated group.
+      groups.set(key, groups.has(key) ? undefined : toRaw(item.raw))
+    }
+    return groups
+  })
+
   const opened = useProxiedModel(
     props,
     'opened',
     props.opened,
-    (v): unknown[] => Array.isArray(v) ? v : [],
+    (value): unknown[] => {
+      if (!Array.isArray(value)) return []
+      if (!props.returnObject || props.valueComparator) return value
+
+      return value.map(item => {
+        if (!isObject(item) && !Array.isArray(item)) return item
+        const key = toRaw(getPropertyFromItem(item, props.itemValue))
+        return groupsByValue.value.get(key) ?? item
+      })
+    },
   )
 
   const revealedBySearch = new Set<unknown>()

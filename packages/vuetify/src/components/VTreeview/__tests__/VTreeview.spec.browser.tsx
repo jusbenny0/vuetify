@@ -438,6 +438,48 @@ describe.each([
 
   describe('return-object', () => {
     describe('open', () => {
+      it('keeps groups open when a getter recreates their items', async () => {
+        interface Item {
+          id: number
+          name: string
+          children?: Item[]
+        }
+
+        const items = [{
+          id: 1,
+          name: 'Root',
+          get children (): Item[] {
+            return [{
+              id: 2,
+              name: 'Branch',
+              children: [{ id: 3, name: 'Leaf' }],
+            }]
+          },
+        }]
+        const opened = ref<Item[]>([])
+
+        render(() => (
+          <VTreeview
+            v-model:opened={ opened.value }
+            items={ items }
+            itemTitle={ item => item.name }
+            itemValue="id"
+            itemsRegistration={ itemsRegistration }
+            returnObject
+          />
+        ))
+
+        await userEvent.click(screen.getByText('Root').parentElement!.previousElementSibling!)
+        await expect.element(screen.getByText('Branch')).toBeVisible()
+        await userEvent.click(screen.getByText('Branch').parentElement!.previousElementSibling!)
+        await expect.element(screen.getByText('Leaf')).toBeVisible()
+        expect(opened.value).toMatchObject([{ id: 1, name: 'Root' }, { id: 2, name: 'Branch' }])
+
+        await userEvent.click(screen.getByText('Branch').parentElement!.previousElementSibling!)
+        expect(screen.getByText('Branch').closest('[role="treeitem"]')).toHaveAttribute('aria-expanded', 'false')
+        expect(opened.value).toMatchObject([{ id: 1, name: 'Root' }])
+      })
+
       it('open and collapse should both work', async () => {
         render(() => (
           <VTreeview
