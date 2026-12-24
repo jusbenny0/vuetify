@@ -337,8 +337,7 @@ export const VPagination = genericComponent<VPaginationSlots>()({
     })
 
     function updateFocus () {
-      const currentIndex = page.value - start.value
-      refs.value[currentIndex]?.$el.focus()
+      refs.value[range.value.indexOf(page.value)]?.$el.focus()
     }
 
     function onKeydown (e: KeyboardEvent) {
