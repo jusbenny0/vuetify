@@ -109,7 +109,7 @@ export const VTreeview = genericComponent<new <T, O, A, S, M>(
     const flatItems = computed(() => flatten(items.value))
     const search = toRef(() => props.search)
     const { filteredItems } = useFilter(props, flatItems, search)
-    const opened = useOpened(props, items, filteredItems, () => vListRef.value?.getPath)
+    const opened = useOpened(props, items, flatItems, filteredItems, () => vListRef.value?.getPath)
 
     const visibleIds = computed(() => {
       if (!search.value) return null
