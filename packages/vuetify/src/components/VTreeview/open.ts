@@ -44,19 +44,20 @@ export function useOpened (
     return groups
   })
 
+  function currentGroup (item: unknown) {
+    if (!props.returnObject || props.valueComparator) return item
+    if (!isObject(item) && !Array.isArray(item)) return item
+    const key = toRaw(getPropertyFromItem(item, props.itemValue))
+    return groupsByValue.value.get(key) ?? item
+  }
+
   const opened = useProxiedModel(
     props,
     'opened',
     props.opened,
     (value): unknown[] => {
       if (!Array.isArray(value)) return []
-      if (!props.returnObject || props.valueComparator) return value
-
-      return value.map(item => {
-        if (!isObject(item) && !Array.isArray(item)) return item
-        const key = toRaw(getPropertyFromItem(item, props.itemValue))
-        return groupsByValue.value.get(key) ?? item
-      })
+      return value.map(currentGroup)
     },
   )
 
@@ -109,14 +110,15 @@ export function useOpened (
 
   watch(opened, val => {
     const open = new Set(val.map(toRaw))
-    revealedBySearch.forEach(id => open.has(id) || collapsedByUser.add(id))
+    revealedBySearch.forEach(id => open.has(currentGroup(id)) || collapsedByUser.add(id))
   })
 
   watch(() => props.search, () => collapsedByUser.clear())
 
   watch(groupsRevealingMatches, groups => {
     const open = new Set(opened.value.map(toRaw))
-    const toOpen = groups.filter(id => !open.has(id) && !collapsedByUser.has(id))
+    const collapsed = new Set([...collapsedByUser].map(currentGroup))
+    const toOpen = groups.filter(id => !open.has(id) && !collapsed.has(id))
 
     if (!toOpen.length) return
 
@@ -130,17 +132,18 @@ export function useOpened (
 
     const getPathTo = toValue(getPath)
 
+    const revealed = new Set([...revealedBySearch].map(currentGroup))
     const stillNeeded = new Set(
       opened.value
         .map(toRaw)
-        .filter(id => !revealedBySearch.has(id))
+        .filter(id => !revealed.has(id))
         .flatMap(id => (getPathTo?.(id) ?? [id]))
         .map(toRaw)
     )
 
     opened.value = opened.value
       .map(toRaw)
-      .filter(val => !revealedBySearch.has(val) || stillNeeded.has(val))
+      .filter(val => !revealed.has(val) || stillNeeded.has(val))
 
     revealedBySearch.clear()
   })

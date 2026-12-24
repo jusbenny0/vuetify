@@ -1056,6 +1056,64 @@ describe.each([
         expect(opened.value).toEqual(expect.arrayContaining([1, 2, 21])) // whole chain kept
         expect(screen.getByText(/Alice/)).toBeVisible()
       })
+
+      describe('when items are replaced while search is active', () => {
+        const createItems = () => [
+          { id: 1, title: 'Fruit', children: [{ id: 2, title: 'Apple' }] },
+          { id: 3, title: 'Vegetables', children: [{ id: 4, title: 'Carrot' }] },
+        ]
+
+        async function searchAndReplaceItems () {
+          const items = shallowRef(createItems())
+          const opened = shallowRef<any[]>([])
+          const search = shallowRef('')
+          render(() => (
+            <VTreeview
+              v-model:opened={ opened.value }
+              // inline function, matches are recalculated on every render
+              customFilter={ () => true }
+              search={ search.value }
+              items={ items.value }
+              itemValue="id"
+              itemsRegistration={ itemsRegistration }
+              returnObject
+            />
+          ))
+
+          await nextTick()
+          search.value = 'a'
+          await expect.poll(() => screen.queryByText('Apple')).toBeVisible()
+
+          items.value = createItems()
+          await wait(300)
+          expect(screen.getByText('Apple')).toBeVisible()
+          expect(screen.getByText('Carrot')).toBeVisible()
+
+          return { items, opened, search }
+        }
+
+        it('should close revealed groups when search is cleared', async () => {
+          const { opened, search } = await searchAndReplaceItems()
+
+          search.value = ''
+          await expect.poll(() => opened.value).toEqual([])
+          await expect.poll(() => screen.queryByText('Apple')?.checkVisibility()).toBeFalsy()
+        })
+
+        it('should keep manually collapsed groups closed', async () => {
+          const { items } = await searchAndReplaceItems()
+
+          await userEvent.click(screen.getByText('Fruit').parentElement!.previousElementSibling!)
+          await wait(300)
+          expect(screen.queryByText('Apple')?.checkVisibility()).toBeFalsy()
+          expect(screen.getByText('Carrot')).toBeVisible()
+
+          items.value = createItems()
+          await wait(300)
+          expect(screen.queryByText('Apple')?.checkVisibility()).toBeFalsy()
+          expect(screen.getByText('Carrot')).toBeVisible()
+        })
+      })
     })
   })
 
