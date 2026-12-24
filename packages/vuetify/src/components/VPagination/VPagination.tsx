@@ -24,7 +24,7 @@ import { makeVariantProps } from '@/composables/variant'
 
 // Utilities
 import { computed, nextTick, shallowRef, toRef, watch } from 'vue'
-import { createRange, genericComponent, isString, keyValues, propsFactory, useRender } from '@/util'
+import { createRange, genericComponent, isFunction, isString, keyValues, propsFactory, refElement, useRender } from '@/util'
 
 // Types
 import type { ComponentPublicInstance, PropType } from 'vue'
@@ -337,8 +337,8 @@ export const VPagination = genericComponent<VPaginationSlots>()({
     })
 
     function updateFocus () {
-      const currentIndex = page.value - start.value
-      refs.value[currentIndex]?.$el.focus()
+      const element = refElement(refs.value[range.value.indexOf(page.value)])
+      if (element && isFunction(element.focus)) element.focus()
     }
 
     function onKeydown (e: KeyboardEvent) {
