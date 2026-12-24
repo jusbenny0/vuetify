@@ -4,7 +4,7 @@ import { VMonthPicker } from '../VMonthPicker'
 // Utilities
 import { render, screen, userEvent } from '@test'
 import { commands } from 'vitest/browser'
-import { ref } from 'vue'
+import { nextTick, ref } from 'vue'
 
 describe('VMonthPicker', () => {
   it('should select a month and emit the correct model value', async () => {
@@ -195,6 +195,30 @@ describe('VMonthPicker', () => {
       screen.getByCSS('.v-month-picker__months-content').focus()
       await userEvent.keyboard('{ArrowRight}')
       expect(screen.getByRole('button', { name: 'Select year' })).toHaveTextContent('2024')
+    } finally {
+      await commands.releaseLock(lock)
+    }
+  })
+
+  it('should not change year when disabled with year view open', async () => {
+    const lock = await commands.getLock()
+
+    try {
+      const disabled = ref(false)
+
+      render(() => <VMonthPicker modelValue="2024-05" disabled={ disabled.value } />)
+
+      const yearButton = screen.getByRole('button', { name: 'Select year' })
+      await userEvent.click(yearButton)
+      const years = await screen.findByCSS('.v-date-picker-years__content')
+
+      disabled.value = true
+      await nextTick()
+      expect(screen.getByRole('button', { name: '2025' })).toBeDisabled()
+
+      years.focus()
+      await userEvent.keyboard('{ArrowRight}{Enter}')
+      expect(yearButton).toHaveTextContent('2024')
     } finally {
       await commands.releaseLock(lock)
     }

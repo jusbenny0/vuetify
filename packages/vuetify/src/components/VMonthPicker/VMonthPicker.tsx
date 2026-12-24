@@ -340,7 +340,7 @@ export const VMonthPicker = genericComponent<new <
                       modelValue={ year.value }
                       min={ props.min ? `${props.min}-01` : undefined }
                       max={ props.max ? `${props.max}-01` : undefined }
-                      allowedYears={ props.allowedYears }
+                      allowedYears={ props.disabled ? () => false : props.allowedYears }
                       onUpdate:modelValue={ onUpdateYear }
                     />
                   ) : (
